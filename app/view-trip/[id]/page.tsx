@@ -1,16 +1,18 @@
-import { db } from '@/lib/db'
+import { auth } from '@clerk/nextjs/server'
+import { getOwnedTrip } from '@/lib/trips'
 import Header from '@/app/_components/Header'
 import { MapPin, Clock, Ticket, Star, Hotel, Calendar, ExternalLink } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import type { TripData } from '@/store/tripStore'
 import TripViewMapWrapper from '@/app/view-trip/_components/TripViewMapWrapper'
 import TripActions from '@/app/view-trip/_components/TripActions'
+import BudgetBreakdown from '@/app/view-trip/_components/BudgetBreakdown'
 
-const img = (query: string, w: number, h: number) =>
-  `/api/photo?q=${encodeURIComponent(query)}&w=${w}&h=${h}`
+const img = (query: string, w: number, h: number, seed?: number) =>
+  `/api/photo?q=${encodeURIComponent(query)}&w=${w}&h=${h}${seed !== undefined ? `&seed=${seed}` : ''}`
 
 const bookingUrl = (name: string, address: string) =>
-  `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(name + ' ' + address)}`
+  `https://www.google.com/search?q=${encodeURIComponent(name + ' ' + address + ' booking.com')}`
 
 const mapsUrl = (place: string) =>
   `https://www.google.com/maps/search/${encodeURIComponent(place)}`
@@ -28,8 +30,10 @@ const isRealPlace = (name: string) => {
 
 export default async function ViewTrip({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const trip = await db.trip.findUnique({ where: { id: parseInt(id) } })
+  const { userId } = await auth()
+  if (!userId) return notFound()
 
+  const trip = await getOwnedTrip(parseInt(id), userId)
   if (!trip) return notFound()
 
   const data = trip.tripData as unknown as TripData
@@ -41,7 +45,7 @@ export default async function ViewTrip({ params }: { params: Promise<{ id: strin
 
       <div className='max-w-4xl mx-auto px-4 py-10 space-y-10'>
 
-        <TripActions />
+        <TripActions tripId={trip.id} tripDetails={tripDetails} />
 
         {/* Hero */}
         <div
@@ -65,6 +69,8 @@ export default async function ViewTrip({ params }: { params: Promise<{ id: strin
           </div>
         </div>
 
+        <BudgetBreakdown tripDetails={tripDetails} hotels={hotels} />
+
         {/* Hotels */}
         <section>
           <h2 className='text-xl font-bold flex items-center gap-2 mb-4'>
@@ -81,7 +87,7 @@ export default async function ViewTrip({ params }: { params: Promise<{ id: strin
               >
                 <div className='h-40 overflow-hidden bg-gray-100 relative'>
                   <img
-                    src={img(hotel.hotelName + " hotel room", 400, 200)}
+                    src={img(`hotel room interior ${tripDetails?.destination ?? ''}`, 400, 200, i)}
                     alt={hotel.hotelName}
                     className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-500'
                   />

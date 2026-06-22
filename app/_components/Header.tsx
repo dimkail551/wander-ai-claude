@@ -2,8 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { SignInButton } from "@clerk/nextjs";
-import { UserButton, useUser } from '@clerk/nextjs';
+import { SignInButton, SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
 import { Map, PlusCircle, Menu, X } from "lucide-react";
 import { useState } from "react";
 
@@ -14,7 +13,6 @@ const menuOptions = [
 ];
 
 function Header() {
-  const { isSignedIn } = useUser();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -38,25 +36,24 @@ function Header() {
 
         {/* Actions */}
         <div className="flex items-center gap-2 shrink-0">
-          {isSignedIn ? (
-            <>
-              <Link href="/my-trips">
-                <Button variant="outline" size="sm" className="hidden sm:flex gap-1.5">
-                  <Map className="h-4 w-4" /> My Trips
-                </Button>
-              </Link>
-              <Link href="/create-new-trip">
-                <Button size="sm" className="hidden sm:flex gap-1.5">
-                  <PlusCircle className="h-4 w-4" /> Create New Trip
-                </Button>
-              </Link>
-              <UserButton />
-            </>
-          ) : (
+          <SignedIn>
+            <Link href="/my-trips">
+              <Button variant="outline" size="sm" className="hidden sm:flex gap-1.5">
+                <Map className="h-4 w-4" /> My Trips
+              </Button>
+            </Link>
+            <Link href="/create-new-trip">
+              <Button size="sm" className="hidden sm:flex gap-1.5">
+                <PlusCircle className="h-4 w-4" /> Create New Trip
+              </Button>
+            </Link>
+            <UserButton />
+          </SignedIn>
+          <SignedOut>
             <SignInButton mode="modal">
               <Button size="sm">Get Started, It&apos;s Free</Button>
             </SignInButton>
-          )}
+          </SignedOut>
 
           {/* Mobile toggle */}
           <button className="md:hidden p-2 rounded-md hover:bg-gray-100" onClick={() => setMobileOpen(v => !v)}>
@@ -73,7 +70,7 @@ function Header() {
               {m.name}
             </Link>
           ))}
-          {isSignedIn && (
+          <SignedIn>
             <div className="flex flex-col gap-2 pt-1">
               <Link href="/my-trips" onClick={() => setMobileOpen(false)}>
                 <Button variant="outline" size="sm" className="w-full gap-1.5"><Map className="h-4 w-4" /> My Trips</Button>
@@ -82,7 +79,7 @@ function Header() {
                 <Button size="sm" className="w-full gap-1.5"><PlusCircle className="h-4 w-4" /> Create New Trip</Button>
               </Link>
             </div>
-          )}
+          </SignedIn>
         </div>
       )}
     </header>

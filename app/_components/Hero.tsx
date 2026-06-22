@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { SignInButton, useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Globe2, Plane, Landmark, Sparkles, Map, Shield, Zap,
@@ -11,7 +12,7 @@ import {
 /* ── animation helpers ── */
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
-  show:   { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
+  show:   { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const } },
 };
 const fadeIn = {
   hidden: { opacity: 0 },
@@ -19,14 +20,14 @@ const fadeIn = {
 };
 const zoomIn = {
   hidden: { opacity: 0, scale: 0.92 },
-  show:   { opacity: 1, scale: 1, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+  show:   { opacity: 1, scale: 1, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const } },
 };
 const stagger = (delay = 0.07) => ({
   show: { transition: { staggerChildren: delay } },
 });
 const slideLeft = {
   hidden: { opacity: 0, x: -28 },
-  show:   { opacity: 1, x: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+  show:   { opacity: 1, x: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const } },
 };
 
 const useInView = { viewport: { once: true, amount: 0.2 } };
@@ -279,7 +280,7 @@ export default function Hero() {
           </div>
 
           <nav className="flex flex-wrap justify-center gap-5 text-sm text-gray-500">
-            <a href="/" className="hover:text-primary transition-colors">Home</a>
+            <Link href="/" className="hover:text-primary transition-colors">Home</Link>
             <a href="/pricing" className="hover:text-primary transition-colors">Pricing</a>
             <a href="/contact-us" className="hover:text-primary transition-colors">Contact</a>
             <a href="/create-new-trip" className="hover:text-primary transition-colors">Create Trip</a>

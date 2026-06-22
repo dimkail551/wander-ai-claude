@@ -67,7 +67,10 @@ Rules:
 - Generate a full day-by-day itinerary (Morning, Afternoon, Evening per day) for the entire trip duration
 - Use realistic geo-coordinates for all locations
 - Match hotel prices and activity choices to the specified budget
-- Make recommendations relevant to the stated travel interests`;
+- "placeName" must always be a real, specific, named establishment that actually exists in the destination — a named museum, landmark, restaurant, or shop (e.g. "Le Bon Marché" or "Marché aux Puces de Saint-Ouen", not "a local market" or "souvenir shop"). Never use a generic category description as the placeName, including for shopping/market activities.
+- The stated travel interests must dominate the itinerary: at least two of each day's time slots should directly reflect those interests, not generic sightseeing filler unrelated to them.
+- If the interests include nightlife, clubbing, bars, or parties, add a "Late Night" time slot after Evening on each day, featuring real, specific, named bars or clubs in the destination — do not substitute generic daytime sightseeing for a nightlife-focused trip.
+- Only include generic landmark/sightseeing stops when they match the stated interests, or when no specific interest was given.`;
 
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
@@ -84,7 +87,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const completion = await client.chat.completions.create({
-      model: "google/gemini-2.0-flash-lite-001",
+      model: "google/gemini-2.5-flash-lite",
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: TRIP_GENERATION_PROMPT },

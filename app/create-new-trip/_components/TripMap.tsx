@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import Map, { Marker, Popup, NavigationControl, type MapRef, type MarkerEvent } from 'react-map-gl/mapbox'
-import mapboxgl from 'mapbox-gl'
+import mapboxgl, { type FogSpecification, type ProjectionSpecification } from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { useTripStore } from '@/store/tripStore'
 import { Hotel, MapPin, Globe2 } from 'lucide-react'
@@ -16,19 +16,10 @@ type PopupInfo = {
 } | null
 
 export default function TripMap() {
-  const { tripData, destination } = useTripStore()
+  const { tripData, destination, isGenerating } = useTripStore()
   const mapRef = useRef<MapRef>(null)
   const rotationRef = useRef<number | null>(null)
   const [popupInfo, setPopupInfo] = useState<PopupInfo>(null)
-
-  if (!mapboxgl.supported()) {
-    return (
-      <div className='h-full flex flex-col items-center justify-center gap-2 bg-gray-50 rounded-2xl border text-gray-400'>
-        <Globe2 className='h-8 w-8' />
-        <p className='text-sm'>Map requires WebGL (enable hardware acceleration)</p>
-      </div>
-    )
-  }
 
   // Slowly rotate globe when idle
   const startRotation = useCallback(() => {
@@ -57,6 +48,27 @@ export default function TripMap() {
     }
   }, [startRotation, stopRotation])
 
+  // Fly to the destination as soon as it's mentioned in chat, before the full trip is generated
+  useEffect(() => {
+    if (!destination || tripData || !mapRef.current) return
+    const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN
+    if (!token) return
+
+    let cancelled = false
+    fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(destination)}.json?access_token=${token}&limit=1`)
+      .then(res => res.json())
+      .then(data => {
+        if (cancelled) return
+        const center = data?.features?.[0]?.center
+        if (!center) return
+        stopRotation()
+        mapRef.current?.flyTo({ center, zoom: 9, duration: 2500, pitch: 30 })
+      })
+      .catch(() => { /* ignore — keep globe rotating */ })
+
+    return () => { cancelled = true }
+  }, [destination, tripData, stopRotation])
+
   // Fly to destination when trip data arrives
   useEffect(() => {
     if (!tripData?.hotels?.length || !mapRef.current) return
@@ -83,6 +95,15 @@ export default function TripMap() {
     .flatMap(day => day.plan ?? [])
     .filter(p => p.geoCoordinates?.latitude && p.geoCoordinates?.longitude)
 
+  if (!mapboxgl.supported()) {
+    return (
+      <div className='h-full flex flex-col items-center justify-center gap-2 bg-gray-50 rounded-2xl border text-gray-400'>
+        <Globe2 className='h-8 w-8' />
+        <p className='text-sm'>Map requires WebGL (enable hardware acceleration)</p>
+      </div>
+    )
+  }
+
   return (
     <div className='h-full flex flex-col rounded-2xl overflow-hidden border shadow-sm'>
 
@@ -106,7 +127,7 @@ export default function TripMap() {
           initialViewState={{ longitude: 20, latitude: 20, zoom: 1.5 }}
           mapStyle='mapbox://styles/mapbox/outdoors-v12'
           mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
-          projection={{ name: 'globe' } as any}
+          projection={{ name: 'globe' } satisfies ProjectionSpecification}
           style={{ width: '100%', height: '100%' }}
           onMouseDown={stopRotation}
           onTouchStart={stopRotation}
@@ -116,7 +137,7 @@ export default function TripMap() {
             'horizon-blend': 0.02,
             'space-color': 'rgb(11, 11, 25)',
             'star-intensity': 0.6,
-          } as any}
+          } satisfies FogSpecification}
         >
           <NavigationControl position='top-right' />
 
@@ -202,9 +223,13 @@ export default function TripMap() {
         {!tripData && (
           <div className='absolute inset-0 flex flex-col items-center justify-center pointer-events-none'>
             <div className='bg-white/80 backdrop-blur-sm rounded-xl px-5 py-4 shadow text-center'>
-              <Globe2 className='h-6 w-6 text-primary mx-auto mb-2' />
-              <p className='text-sm font-medium text-gray-700'>Start chatting to see your trip</p>
-              <p className='text-xs text-gray-400 mt-1'>Hotels & activities will appear here</p>
+              <Globe2 className={`h-6 w-6 text-primary mx-auto mb-2 ${isGenerating ? 'animate-spin' : ''}`} />
+              <p className='text-sm font-medium text-gray-700'>
+                {isGenerating ? 'Building your itinerary...' : 'Start chatting to see your trip'}
+              </p>
+              <p className='text-xs text-gray-400 mt-1'>
+                {isGenerating ? 'Pinning hotels & activities on the map' : 'Hotels & activities will appear here'}
+              </p>
             </div>
           </div>
         )}

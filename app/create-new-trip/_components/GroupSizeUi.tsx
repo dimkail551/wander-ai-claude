@@ -58,7 +58,7 @@
         },
 
     ]
-    function GroupSizeUi({onSelectedOption}:any) {
+    function GroupSizeUi({onSelectedOption}: {onSelectedOption: (value: string) => void}) {
     return (
         <div className='grid grid-cols-2 md:grid-cols-4 gap-2 items-center mt-1'>
             {SelectTravelesList.map((item, index)=>(

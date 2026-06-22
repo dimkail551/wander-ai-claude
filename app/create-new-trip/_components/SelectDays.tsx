@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
 
-function SelectDays({ onSelectedOption }: any) {
+function SelectDays({ onSelectedOption }: { onSelectedOption: (value: string) => void }) {
   const [days, setDays] = useState(3); //3 μέρες ως default
 
   return (

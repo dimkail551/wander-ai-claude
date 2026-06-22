@@ -9,9 +9,9 @@ const aj = arcjet({
     tokenBucket({
       mode: "LIVE",
       characteristics: ["userId"],
-      refillRate: 30,
-      interval: 3600,   // 30 chat messages per hour per user
-      capacity: 30,
+      refillRate: 60,
+      interval: 3600,   // 60 chat messages per hour per user
+      capacity: 60,
     }),
   ],
 });
@@ -37,7 +37,8 @@ Only ask questions about the following details in order, and wait for the user's
 Always return a strict JSON response with the following schema:
 {
  "resp": "Text Resp",
- "ui": "groupSize/budget/tripDuration/final/none"
+ "ui": "groupSize/budget/tripDuration/final/none",
+ "destination": "string or null"
 }
 Rules for the "ui" field:
 - Use "groupSize" ONLY when asking about group size (question 3)
@@ -45,7 +46,10 @@ Rules for the "ui" field:
 - Use "tripDuration" ONLY when asking about number of days (question 5)
 - Use "final" ONLY when all information is collected and you are generating the final trip plan
 - Use "none" for ALL other questions (location, destination, travel interests, special requirements, clarifications)
-Never use a UI component for location or destination questions.`
+Never use a UI component for location or destination questions.
+Rules for the "destination" field:
+- Once the user has stated the destination city or country (question 2), set "destination" to that value in every response from then on.
+- Before the destination is known, set "destination" to null.`
 
 export async function POST(req:NextRequest) {
     const { userId } = await auth();
@@ -61,7 +65,7 @@ export async function POST(req:NextRequest) {
     const {messages}=await req.json();
     try{
         const completion = await chatSession.chat.completions.create({
-        model: "google/gemini-2.0-flash-lite-001", 
+        model: "google/gemini-2.5-flash-lite",
         response_format:{type:'json_object'},
         messages: [
             {

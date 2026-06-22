@@ -44,9 +44,11 @@ type TripStore = {
   destination: string | null
   tripData: TripData | null
   tripId: number | null
+  isGenerating: boolean
   setDestination: (dest: string) => void
   setTripData: (data: TripData) => void
   setTripId: (id: number) => void
+  setIsGenerating: (value: boolean) => void
   reset: () => void
 }
 
@@ -54,8 +56,10 @@ export const useTripStore = create<TripStore>((set) => ({
   destination: null,
   tripData: null,
   tripId: null,
+  isGenerating: false,
   setDestination: (dest) => set({ destination: dest }),
   setTripData: (data) => set({ tripData: data, destination: data.tripDetails?.destination }),
   setTripId: (id) => set({ tripId: id }),
-  reset: () => set({ destination: null, tripData: null, tripId: null }),
+  setIsGenerating: (value) => set({ isGenerating: value }),
+  reset: () => set({ destination: null, tripData: null, tripId: null, isGenerating: false }),
 }))

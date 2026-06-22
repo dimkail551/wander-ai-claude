@@ -23,10 +23,11 @@ function ChatBox() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [userInput, setUserInput] = useState<string>('');
     const [loading, setLoading] = useState(false);
-    const [generatingTrip, setGeneratingTrip] = useState(false);
+    const [generationFailed, setGenerationFailed] = useState(false);
+    const lastFinalMessagesRef = useRef<Message[] | null>(null);
 
     const router = useRouter();
-    const { setTripData, setTripId, tripId } = useTripStore();
+    const { setTripData, setTripId, tripId, setDestination, isGenerating, setIsGenerating } = useTripStore();
     const bottomRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -34,7 +35,9 @@ function ChatBox() {
     }, [messages, loading]);
 
     const generateAndSaveTrip = async (allMessages: Message[]) => {
-        setGeneratingTrip(true);
+        lastFinalMessagesRef.current = allMessages;
+        setIsGenerating(true);
+        setGenerationFailed(false);
         try {
             const tripResult = await axios.post('/api/generate-trip', {
                 messages: allMessages
@@ -51,8 +54,9 @@ function ChatBox() {
             setTripId(saveResult.data.tripId);
         } catch {
             toast.error('Failed to generate trip. Please try again.');
+            setGenerationFailed(true);
         } finally {
-            setGeneratingTrip(false);
+            setIsGenerating(false);
         }
     };
 
@@ -75,6 +79,10 @@ function ChatBox() {
                 content: result?.data?.resp,
                 ui: result?.data?.ui
             };
+
+            if (result?.data?.destination) {
+                setDestination(result.data.destination);
+            }
 
             const finalMessages = [...updatedMessages, assistantMsg];
             setMessages(finalMessages);
@@ -131,7 +139,9 @@ function ChatBox() {
         if (safeUi.includes('final') || safeUi.includes('view')) {
             return (
                 <FinalUi
-                    isGenerating={generatingTrip || !tripId}
+                    isGenerating={!generationFailed && (isGenerating || !tripId)}
+                    hasError={generationFailed}
+                    onRetry={() => lastFinalMessagesRef.current && generateAndSaveTrip(lastFinalMessagesRef.current)}
                     viewTrip={() => tripId && router.push(`/view-trip/${tripId}`)}
                 />
             );

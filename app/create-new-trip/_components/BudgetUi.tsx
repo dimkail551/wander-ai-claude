@@ -44,7 +44,7 @@ export const SelectBudgetOptions = [
     },
 
 ]
-function BudgetUi({onSelectedOption}:any) {
+function BudgetUi({onSelectedOption}: {onSelectedOption: (value: string) => void}) {
   return (
      <div className='grid grid-cols-3 md:grid-cols-3 gap-2 items-center mt-1'>
                 {SelectBudgetOptions.map((item, index)=>(

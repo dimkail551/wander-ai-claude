@@ -8,7 +8,7 @@ const suggestions = [
   { title: "Discover Hidden Gems",   icon: <MapPin    className='text-yellow-600 h-5 w-5' /> },
 ]
 
-function EmptyBoxState({onSelectOption}:any) {
+function EmptyBoxState({onSelectOption}: {onSelectOption: (value: string) => void}) {
   return (
     <div className='flex flex-col items-center justify-center mt-10 gap-3 w-full'>
         <h2 className='font-bold text-2xl lg:text-3xl text-center leading-tight'>

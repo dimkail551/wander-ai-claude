@@ -1,14 +1,21 @@
 "use client";
 import dynamic from 'next/dynamic'
+import { useEffect } from 'react'
 import ChatBox from './_components/ChatBox'
 import TripSummaryPanel from './_components/TripSummaryPanel'
+import TripSummarySkeleton from './_components/TripSummarySkeleton'
 import Header from '../_components/Header'
 import { useTripStore } from '@/store/tripStore'
 
 const TripMap = dynamic(() => import('./_components/TripMap'), { ssr: false })
 
 export default function CreateNewTrip() {
-  const { tripData, tripId } = useTripStore()
+  const { tripData, tripId, reset, isGenerating } = useTripStore()
+
+  useEffect(() => {
+    reset()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className='min-h-screen flex flex-col bg-gray-50'>
@@ -30,12 +37,16 @@ export default function CreateNewTrip() {
             <TripMap />
           </div>
 
-          {/* Summary panel: only shown when trip is ready */}
-          {tripData && (
+          {/* Summary panel: ready trip, generation skeleton, or nothing yet */}
+          {tripData ? (
             <div className='md:flex-1 md:min-h-0 md:overflow-hidden'>
               <TripSummaryPanel tripId={tripId} />
             </div>
-          )}
+          ) : isGenerating ? (
+            <div className='md:flex-1 md:min-h-0 md:overflow-hidden'>
+              <TripSummarySkeleton />
+            </div>
+          ) : null}
         </div>
 
       </div>

@@ -19,14 +19,6 @@ export default function TripViewMap({ tripData }: { tripData: TripData }) {
   const mapRef = useRef<MapRef>(null)
   const [popupInfo, setPopupInfo] = useState<PopupInfo>(null)
 
-  if (!mapboxgl.supported()) {
-    return (
-      <div className='w-full h-[500px] rounded-2xl border bg-gray-50 flex items-center justify-center text-gray-400 text-sm'>
-        Map requires WebGL (enable hardware acceleration in your browser)
-      </div>
-    )
-  }
-
   const hotelMarkers = (tripData?.hotels ?? []).filter(
     h => h.geoCoordinates?.latitude && h.geoCoordinates?.longitude
   )
@@ -50,12 +42,22 @@ export default function TripViewMap({ tripData }: { tripData: TripData }) {
       [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
       { padding: 60, duration: 1500, maxZoom: 14 }
     )
+    // run once on mount — tripData is a static prop for this page, no need to re-fit on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const firstHotel = hotelMarkers[0]
   const initialCenter = firstHotel
     ? { longitude: firstHotel.geoCoordinates.longitude, latitude: firstHotel.geoCoordinates.latitude, zoom: 12 }
     : { longitude: 0, latitude: 20, zoom: 2 }
+
+  if (!mapboxgl.supported()) {
+    return (
+      <div className='w-full h-[500px] rounded-2xl border bg-gray-50 flex items-center justify-center text-gray-400 text-sm'>
+        Map requires WebGL (enable hardware acceleration in your browser)
+      </div>
+    )
+  }
 
   return (
     <div className='w-full h-[500px] rounded-2xl overflow-hidden border shadow-sm relative'>
